@@ -1,0 +1,2 @@
+docker exec -it banking-db psql -U nhung -d banking -c "SELECT version();"
+docker-compose -f docker-compose-auth.yml up --build

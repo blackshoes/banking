@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:15.6
+    container_name: banking-db
+    environment:
+      POSTGRES_USER: nhung
+      POSTGRES_PASSWORD: nhung
+      POSTGRES_DB: banking
+    ports:
+      - "5432:5432"
+    volumes:
+#      /docker-entrypoint-initdb.d/ là thư mục bên trong container mà PostgreSQL sẽ đọc khi khởi tạo lần đầu, tạo file init.sql trên máy host rồi mount nó vào container ở đường dẫn /docker-entrypoint-initdb.d/init.sql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - banking_data:/var/lib/postgresql/data
+  gateway-service:
+    build: ./gateway-service
+    ports:
+      - "8080:8080"
+
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: banking
+      DB_USER: nhung
+      DB_PASSWORD: nhung
+      DB_SCHEMA: auth
+
+  discovery-service:
+    build: ./discovery-service
+    ports:
+      - "8084:8084"
+
+  transaction-service:
+    build: ./transaction-service
+    ports:
+      - "8083:8083"
+
+volumes:
+  banking_data:

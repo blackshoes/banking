@@ -1,0 +1,11 @@
+Có thể tạo db bằng 2 cách
+1. Create db using docker
+- docker run --name banking-db -e POSTGRES_USER=nhung -e POSTGRES_PASSWORD=nhung -e POSTGRES_DB=banking -p 5432:5432 -d postgres:16
+- docker run --name banking-db -e POSTGRES_USER=nhung -e POSTGRES_PASSWORD=nhung -e POSTGRES_DB=banking -p 5432:5432 -v ~/pg-data-v15:/var/lib/postgresql/data -d postgres:15.6
+Check version
+docker exec -it banking-db psql -U nhung -d banking -c "SELECT version();"
+2. Dùng docker compose như file docker-compose.yml
+Sau đó run các lệnh sau
+ docker compose up - d
+ docker exec -it banking-db psql -U banking_user -d banking => access vào db
+ \dn -> lệnh này để show xem trong db có những schema nào

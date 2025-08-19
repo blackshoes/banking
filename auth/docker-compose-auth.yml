@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  auth-service:
+    build: .
+    container_name: auth-service
+    environment:
+      DB_HOST: banking-db
+      DB_PORT: 5432
+      DB_NAME: banking
+      DB_SCHEMA: auth
+      SPRING_DATASOURCE_USERNAME: nhung
+      SPRING_DATASOURCE_PASSWORD: nhung
+      SERVER_PORT: 8081
+      SPRING_SECURITY_USER_NAME: admin
+      SPRING_SECURITY_USER_PASSWORD: 123456
+    ports:
+      - "8081:8081"
+    networks:
+      - banking_default
+networks:
+  banking_default:
+    external: true
