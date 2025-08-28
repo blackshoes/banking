@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: log-service
+server:
+  port: 8086

@@ -63,7 +63,6 @@ public class CustomUserDetailsService implements UserDetailsService {
                         return roleRepository.save(newRole);
                     });
 
-
             UserRole userRole = new UserRole();
             userRole.setUser(user);
             userRole.setRole(role);

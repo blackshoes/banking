@@ -36,10 +36,17 @@ services:
     ports:
       - "8084:8084"
 
+  account-service:
+    build: ./account-service
+    ports:
+      - "8085:8085"
+
   transaction-service:
     build: ./transaction-service
     ports:
       - "8083:8083"
+    environment:
+      - ACCOUNT_SERVICE_URL=http://account-service:8085
 
 volumes:
   banking_data:

@@ -9,3 +9,97 @@ Sau đó run các lệnh sau
  docker compose up - d
  docker exec -it banking-db psql -U banking_user -d banking => access vào db
  \dn -> lệnh này để show xem trong db có những schema nào
+ 
+3. Config flyway
+ - Thêm các dependency như sau trong pom.xml
+		<dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+            <version>9.5.1</version> <!-- hoặc mới hơn -->
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.3</version>
+            <scope>runtime</scope>
+        </dependency>
+		
+ - application.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:banking}?currentSchema=${DB_SCHEMA:tnx}
+    username: ${DB_USER:nhung}
+    password: ${DB_PASSWORD:nhung}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    schemas: tnx
+    default-schema: tnx
+    locations: classpath:db/migration
+	
+ - Tạo thư mục src/main/resources/db/migration và thêm file
+ Format như này: V1_0__init.sql
+ 
+ 4. Cấu hình sharedlib, đây coi nhu là module riêng chứa các DTO, constant common
+ - pom.xml đơn giản thôi, cấu hình cần có packaging để build file jar
+<groupId>com.banking</groupId>
+<artifactId>sharedlib</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+<name>sharedlib</name>
+<packaging>jar</packaging>
+
+- Thực hiện clean, compile, và install - > cái này sẽ đưa file jar vào thư mục .m2 local
+	<plugins>
+		<plugin>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-maven-plugin</artifactId>
+		</plugin>
+	</plugins>
+	Issue: Nếu trong file pom.xml để như trên thì check bên trong file sharedlib-0.0.1-SNAPSHOT.jar, source sẽ được mount vào thư mục BOOT-INF, tức là cái lib sharedlib này
+	đang bị build thành Spring Boot fat-jar. Cái cần là plain jar (chỉ có package com/banking/...)
+	
+	Resolve: 
+	C1: <plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <classifier>exec</classifier> <!-- Tạo thêm 1 jar runnable -->
+                    <skip>true</skip> <!-- Bỏ qua đóng gói fat jar -->
+                </configuration>
+			</plugin>
+		</plugins>
+	C2: Bỏ thẻ <plugin> đi
+	
+5. Config OpenFeign client
+	Ví dụ TransactionService gọi API bên AccountService
+	1. Cả hai service đều phải thêm 
+		<dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+		và EnableFeignClients
+		Nhưng ở TransactionService phải chỉ rõ basePackages: @EnableFeignClients(basePackages = "com.banking.transaction.service.external")
+	2. Trong file application.yml của TransactionService, thêm log để check cho dễ thôi
+		spring:
+		  cloud:
+			openfeign:
+			  client:
+				config:
+				  account-service:
+		#            url: ${ACCOUNT_SERVICE_URL:http://localhost:8085}
+					url: http://localhost:8085/
+		logging:
+		  level:
+			org.springframework.cloud.openfeign: DEBUG
+			feign: DEBUG
+	
